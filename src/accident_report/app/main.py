@@ -13,6 +13,7 @@ os.environ.setdefault("HF_HUB_OFFLINE", "1")  # 起動後はネットワーク�
 
 from PySide6.QtWidgets import QApplication, QMainWindow, QMessageBox, QStackedWidget  # noqa: E402
 
+from accident_report import EDITION, __version__  # noqa: E402
 from accident_report.app.detail_page import DetailPage  # noqa: E402
 from accident_report.app.diagram_page import DiagramPage  # noqa: E402
 from accident_report.app.measures_dialog import MeasuresDialog  # noqa: E402
@@ -34,7 +35,7 @@ class MainWindow(QMainWindow):
         self.store = store
         self.services = Services(store)
         self.speaker = Speaker()
-        self.setWindowTitle("事故報告書 作成支援")
+        self.setWindowTitle(f"事故報告書 作成支援　{EDITION} {__version__}")
         self.resize(1200, 820)
 
         self.stack = QStackedWidget()

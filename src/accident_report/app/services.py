@@ -170,6 +170,12 @@ class Services:
 
     def check_ollama(self) -> str | None:
         """Ollama と必要なモデルがあるか。問題がなければ None、あれば説明文。"""
+        from accident_report.llm.runtime import find_ollama, start_server
+
+        if not start_server():  # 止まっていれば裏で起動する
+            if find_ollama() is None:
+                return "AI（Ollama）が見つかりません。セットアップ（setup_app.py）をやり直してください。"
+            return "AI（Ollama）を起動できませんでした。PCを再起動してから、もう一度アプリを開いてください。"
         try:
             with urllib.request.urlopen(f"{OLLAMA_URL}/api/tags", timeout=3) as r:
                 names = {m["name"] for m in json.load(r).get("models", [])}
