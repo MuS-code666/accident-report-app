@@ -1,7 +1,9 @@
+#! python3.12
 """事故報告書 作成支援アプリ（パイロット版）のセットアップ。
 
-使い方（このフォルダーで PowerShell またはコマンドプロンプトを開いて）:
-    py -3.12 setup_app.py
+使い方: このファイル（setup_app.py）をダブルクリックする。
+    または、このフォルダーで PowerShell を開いて  py -3.12 setup_app.py
+（バッチファイルはスマートアプリコントロールに止められるため使わない）
 
 インターネットに接続した状態で実行する。終われば、以降はネットワークなしで動く。
 何度実行しても大丈夫（済んでいる手順は飛ばす）。途中で止まったら、もう一度実行する。
@@ -38,6 +40,7 @@ OLLAMA_MODELS = ["qwen3:4b", "qwen3:8b"]
 ASR_MODEL = "large-v3-turbo"
 NEED_GB = 15
 APP_NAME = "事故報告書 作成支援"
+PAUSE_AT_END = False  # main() で決める（ダブルクリックで起動したとき True）
 
 
 # ---- 表示とログ ----------------------------------------------------------
@@ -56,9 +59,19 @@ def step(n: int, total: int, title: str) -> None:
     say(f"\n==== [{n}/{total}] {title} ====")
 
 
+def pause_if_double_clicked() -> None:
+    """ダブルクリックで開いた黒い画面が、結果を読む前に閉じないようにする。"""
+    if PAUSE_AT_END:
+        try:
+            input("\nEnter キーを押すと閉じます。")
+        except EOFError:
+            pass
+
+
 def fail(msg: str) -> None:
     say(f"\n×  {msg}")
     say(f"   詳しい記録: {LOG}")
+    pause_if_double_clicked()
     sys.exit(1)
 
 
@@ -168,7 +181,7 @@ def check_environment() -> None:
     if not long_paths_enabled() and len(str(ROOT)) > MAX_ROOT_LEN:
         fail(f"フォルダーの場所が深すぎます（{len(str(ROOT))} 文字。{MAX_ROOT_LEN} 文字以内にしてください）。\n"
              "   フォルダーを短い場所に移してから、もう一度実行してください。例: C:\\事故報告アプリ")
-    for name in ("src", "config", "templates", "requirements-lock.txt", "start_app.bat"):
+    for name in ("src", "config", "templates", "requirements-lock.txt", "start_app.pyw"):
         if not (ROOT / name).exists():
             fail(f"配布フォルダーの中身が足りません: {name}　フォルダーを丸ごとコピーし直してください。")
 
@@ -324,7 +337,7 @@ def make_shortcut(yes: bool) -> None:
           f"$s.WorkingDirectory='{ROOT}';$s.Description='{APP_NAME}';$s.Save()")
     p = run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", ps], check=False)
     say("デスクトップにショートカットを作りました。" if p.returncode == 0 and lnk.exists()
-        else "△ ショートカットを作れませんでした。start_app.bat から起動してください。")
+        else "△ ショートカットを作れませんでした。start_app.pyw をダブルクリックして起動してください。")
 
 
 def main() -> None:
@@ -334,6 +347,9 @@ def main() -> None:
     ap.add_argument("--with-medium", action="store_true")
     ap.add_argument("--no-shortcut", action="store_true")
     args = ap.parse_args()
+    global PAUSE_AT_END
+    # 引数なしで対話的に起動された（＝ダブルクリック）ときは、最後に Enter を待つ
+    PAUSE_AT_END = not args.yes and sys.stdin is not None and sys.stdin.isatty()
     log("=" * 60)
     say(f"{APP_NAME}（パイロット版）のセットアップを始めます。インターネットに接続しておいてください。")
     total = 7
@@ -355,8 +371,9 @@ def main() -> None:
     else:
         make_shortcut(args.yes)
     say("\n○ セットアップが終わりました。")
-    say("   起動: デスクトップの「事故報告書 作成支援」、または このフォルダーの start_app.bat")
+    say("   起動: デスクトップの「事故報告書 作成支援」、または このフォルダーの start_app.pyw をダブルクリック")
     say("   これ以降はインターネットに接続しなくても使えます。入力した内容は、この PC の中（data フォルダー）にだけ保存されます。")
+    pause_if_double_clicked()
 
 
 if __name__ == "__main__":
@@ -364,4 +381,12 @@ if __name__ == "__main__":
         main()
     except KeyboardInterrupt:
         say("\n中断しました。もう一度実行すると続きから進みます。")
+        sys.exit(1)
+    except Exception as e:  # 想定外のエラーも、画面が閉じる前に読めるようにする
+        import traceback
+
+        log(traceback.format_exc())
+        say(f"\n×  想定外のエラーが起きました: {type(e).__name__}: {e}")
+        say(f"   この画面の内容と {LOG} を開発元にお送りください。")
+        pause_if_double_clicked()
         sys.exit(1)

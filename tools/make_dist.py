@@ -4,7 +4,8 @@
 
 入れるもの（許可リスト方式。ここにない物は入らない）:
   src/（__pycache__ を除く）, config/, templates/（検査に通った空欄テンプレートだけ）,
-  setup_app.py, setup.bat, start_app.bat, requirements-lock.txt, セットアップ手順.txt
+  setup_app.py, start_app.pyw, requirements-lock.txt, セットアップ手順.txt
+  （.bat は入れない。インターネットから入手したバッチファイルはスマートアプリコントロールに止められる）
 入れないもの: data/（案件DB・録音・図）, output/, models/, .venv/, 事故報告書.xlsx（実データ）,
   tests/, prototypes/, .git など。
 
@@ -40,7 +41,7 @@ ALLOWED = {
         "相手情報", "その他", "社長", "役員", "職長",
     },
 }
-FILES = ["setup_app.py", "setup.bat", "start_app.bat", "requirements-lock.txt"]
+FILES = ["setup_app.py", "start_app.pyw", "requirements-lock.txt"]
 DIRS = ["src", "config"]
 
 

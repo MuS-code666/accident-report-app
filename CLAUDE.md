@@ -6,7 +6,7 @@
 
 accident-report-app — 工場内事故の報告書を、AIの聞き取り（音声入力）で作る完全オフラインの Windows アプリ。Python 3.12 + PySide6。
 
-- 起動: `start_app.bat`（中身は `.venv\Scripts\pythonw -m accident_report.app`）。Ollama を先に起動しておく
+- 起動: `start_app.pyw`（ダブルクリック。`.venv\Scripts\pythonw -m accident_report.app` を開く）。Ollama はアプリが自動で起動する
 - テスト: `.venv\Scripts\python -m pytest -q`（テンプレートが必要なテストは、`templates/` がなければスキップ）
 - `python` は標準の Python を指すので、必ず `.venv\Scripts\python` を使う
 - 進捗: Phase 1（技術検証）完了・合格基準は `prototypes/README.md`。Phase 2（基本機能）・Phase 3（作図）完了（2026-11-28）。Phase 4（詳細報告）作業中
@@ -16,7 +16,7 @@ accident-report-app — 工場内事故の報告書を、AIの聞き取り（音
 - 配布フォルダーの作成: `.venv\Scripts\python tools\make_dist.py` → `dist/`（Git 対象外）にフォルダーと zip
   - 許可リスト方式（src・config・検査済みテンプレート・setup 一式・`docs/pilot/セットアップ手順.txt`）。data/・output/・models/・サンプル Excel は入らない
   - テンプレートに項目名以外の値・画像・コメント・文書情報が残っていれば中止する
-- 顧客側のセットアップ: `setup.bat`（= `py -3.12 setup_app.py`）。標準ライブラリだけで動く。venv 作成 → `requirements-lock.txt` で固定版を導入 → SAC で読めるか確認 → Ollama（winget）とモデル → Whisper → ショートカット
+- 顧客側のセットアップ: `setup_app.py` をダブルクリック（= `py -3.12 setup_app.py`）。**.bat は使わない**（インターネットから入手したバッチは SAC に止められる。2026-12-01 顧客PCで判明）。標準ライブラリだけで動く。venv 作成 → `requirements-lock.txt` で固定版を導入 → SAC で読めるか確認 → Ollama（winget）とモデル → Whisper → ショートカット
 - 依存を変えたら `requirements-lock.txt` も作り直す。バージョンは `src/accident_report/__init__.py` の `__version__`
 
 ## ディレクトリ構成

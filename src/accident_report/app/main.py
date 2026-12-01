@@ -1,6 +1,6 @@
 """アプリの起動と画面の切り替え。
 
-起動: .venv\\Scripts\\pythonw -m accident_report.app （または start_app.bat）
+起動: .venv\\Scripts\\pythonw -m accident_report.app （または start_app.pyw をダブルクリック）
 """
 
 from __future__ import annotations
