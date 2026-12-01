@@ -71,9 +71,17 @@ def ask(question: str, yes: bool) -> bool:
     return ans in ("", "y", "yes", "はい")
 
 
+def utf8_env(env: dict | None = None) -> dict:
+    """子プロセスの Python が UTF-8 で出力するようにする（日本語版 Windows の標準は cp932 のため）。"""
+    e = dict(env if env is not None else os.environ)
+    e["PYTHONUTF8"] = "1"
+    e["PYTHONIOENCODING"] = "utf-8"
+    return e
+
+
 def run(cmd: list[str], env: dict | None = None, check: bool = True) -> subprocess.CompletedProcess:
     log("実行: " + " ".join(cmd))
-    p = subprocess.run(cmd, env=env, text=True, encoding="utf-8", errors="replace",
+    p = subprocess.run(cmd, env=utf8_env(env), text=True, encoding="utf-8", errors="replace",
                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     log(p.stdout[-4000:] if p.stdout else "")
     if check and p.returncode != 0:
@@ -85,7 +93,7 @@ def run(cmd: list[str], env: dict | None = None, check: bool = True) -> subproce
 def run_live(cmd: list[str], env: dict | None = None) -> int:
     """進み具合（ダウンロードの%など）をそのまま画面に出して実行する。"""
     log("実行: " + " ".join(cmd))
-    return subprocess.call(cmd, env=env)
+    return subprocess.call(cmd, env=utf8_env(env))
 
 
 def _dir_size(path: Path) -> int:
@@ -110,7 +118,7 @@ def download_with_watchdog(cmd: list[str], watch: Path, env: dict | None = None)
     """
     for attempt in range(1, DOWNLOAD_ATTEMPTS + 1):
         log(f"実行（{attempt}回目）: " + " ".join(cmd))
-        proc = subprocess.Popen(cmd, env=env)
+        proc = subprocess.Popen(cmd, env=utf8_env(env))
         last_size, last_change = _dir_size(watch), time.monotonic()
         while proc.poll() is None:
             time.sleep(10)
@@ -175,8 +183,12 @@ def setup_venv() -> None:
     run([str(VENV_PY), "-m", "pip", "install", "--disable-pip-version-check", "-q",
          "-r", str(ROOT / "requirements-lock.txt")])
     # アプリ本体（src）を仮想環境から読めるようにする（ビルド不要）
-    site = run([str(VENV_PY), "-c", "import sysconfig; print(sysconfig.get_paths()['purelib'])"]).stdout.strip()
-    (Path(site) / "accident_report.pth").write_text(str(ROOT / "src") + "\n", encoding="utf-8")
+    # Windows の仮想環境では場所が決まっている。子プロセスの出力からは読まない
+    # （日本語のフォルダー名が文字化けして、存在しない場所に書こうとしたことがあった）
+    site = VENV / "Lib" / "site-packages"
+    if not site.is_dir():
+        fail(f"仮想環境の部品の場所が見つかりません: {site}　.venv フォルダーを削除して、もう一度実行してください。")
+    (site / "accident_report.pth").write_text(str(ROOT / "src") + "\n", encoding="utf-8")
     say("部品を入れました。")
 
 
